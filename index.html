@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPK Hunter — Sales Otomotif Simulator</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand-title">
+    <div class="logo">🏁</div>
+    <div>
+      <h1>SPK Hunter</h1>
+      <p>Sales Otomotif Simulator</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button id="btnSave" class="btn ghost">💾 Simpan</button>
+    <button id="btnResign" class="btn ghost danger">Pindah Brand</button>
+    <button id="btnReset" class="btn ghost danger">Reset Karier</button>
+  </div>
+</header>
+
+<section id="startScreen" class="start-screen">
+  <div class="start-card">
+    <h2>Mulai Karier Sales 🚗</h2>
+    <p class="muted">Mulai dari <b>Probation</b> dengan target <b>3 unit/bulan</b>. Kejar SPK, jaga follow-up, naik jadi Sales, SPV, sampai Kepala Cabang. Gagal target terus? Siap-siap kena SP dan dipecat, lalu cari brand baru.</p>
+    <label>Nama kamu
+      <input id="playerName" type="text" value="Erik" maxlength="24">
+    </label>
+    <label>Pilih brand pertama
+      <select id="startBrand"></select>
+    </label>
+    <p id="brandDesc" class="muted small"></p>
+    <button id="btnStart" class="btn primary big">Mulai Probation</button>
+    <button id="btnContinue" class="btn ghost big hidden">Lanjutkan Karier Tersimpan</button>
+  </div>
+</section>
+
+<main id="gameScreen" class="hidden">
+  <section class="stats-bar">
+    <div class="stat"><span>Sales</span><strong id="stName">-</strong></div>
+    <div class="stat"><span>Jabatan</span><strong id="stRank">-</strong></div>
+    <div class="stat"><span>Brand</span><strong id="stBrand">-</strong></div>
+    <div class="stat"><span>Waktu</span><strong id="stTime">-</strong></div>
+    <div class="stat"><span>Level</span><strong id="stLevel">-</strong></div>
+    <div class="stat"><span>Tabungan</span><strong id="stMoney">-</strong></div>
+    <div class="stat"><span>Reputasi</span><strong id="stRep">-</strong></div>
+    <div class="stat warn"><span>SP</span><strong id="stSP">-</strong></div>
+  </section>
+
+  <section class="target-box">
+    <div class="target-head">
+      <span id="targetText">Target bulan ini</span>
+      <span id="energyText">Energi 100</span>
+    </div>
+    <div class="progress"><div id="targetBar"></div></div>
+    <div class="progress energy"><div id="energyBar"></div></div>
+    <div class="xp-row"><span id="xpText">XP</span><div class="progress xp"><div id="xpBar"></div></div></div>
+  </section>
+
+  <div class="layout">
+    <aside class="panel left">
+      <h3>Prospecting Hari Ini</h3>
+      <div id="prospectActions"></div>
+      <button id="btnEndDay" class="btn primary big">Akhiri Hari ⏭️</button>
+      <h3>Skill</h3>
+      <div id="skillsBox"></div>
+      <h3>Tangga Karier</h3>
+      <ol id="careerLadder" class="ladder"></ol>
+    </aside>
+
+    <section class="panel center">
+      <h3>Pipeline Leads <span id="leadCount" class="muted"></span></h3>
+      <div id="pipeline"></div>
+    </section>
+
+    <aside class="panel right">
+      <h3>Catatan Lapangan</h3>
+      <div id="logFeed" class="log-feed"></div>
+      <h3>Riwayat Bulan</h3>
+      <div id="historyBox" class="history"></div>
+    </aside>
+  </div>
+</main>
+
+<div id="modalOverlay" class="modal-overlay hidden">
+  <div class="modal-card" id="modalCard"></div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>
