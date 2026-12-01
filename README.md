@@ -1,6 +1,6 @@
 # SPK Hunter — Sales Otomotif Simulator
 
-Game simulasi karier sales mobil berbasis web (HTML/CSS/JavaScript murni, tanpa dependency), dengan tampilan ala game mobile: HUD energi/uang/reputasi, menu Misi Harian/Target/Peringkat/Event Promo, HP Sales Tools (Iklan, Chat Customer, Kalkulator Kredit), katalog mobil, jadwal follow-up, dan laporan penjualan.
+Game simulasi karier sales mobil berbasis web (HTML/CSS/JavaScript murni, tanpa dependency), dengan tampilan ala game mobile landscape 16:9: map kota RPG yang bisa dijelajahi (karakter sales bergerak dari Rumah ke Dealer, Mall, Sirkuit, Kantor Leasing, Universitas, Café, Gym, dan lokasi lain, tiap lokasi punya aksi sendiri), HUD energi/uang/reputasi, HP Sales Tools (Iklan, Chat Customer, Kalkulator Kredit), misi harian, katalog mobil, jadwal follow-up, dan laporan penjualan.
 
 ## Cara main
 

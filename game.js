@@ -54,12 +54,30 @@ const BUYER_TYPES = [
 
 const STAGES = ["Baru","Terkontak","Test Drive","Negosiasi","SPK"];
 const LOCATIONS = [
-  { id:"showroom", name:"Showroom", icon:"🏢", props:"🚗 🚙 🏁", desc:"Lantai showroom. Tamu walk-in datang ke sini.", hint:"Tunggu walk-in lewat tombol Jaga Showroom." },
-  { id:"mall", name:"Pameran Mall", icon:"🎪", props:"🎪 🚗 🎁", desc:"Booth pameran di mall. Ramai, lead banyak tapi campur.", hint:"Buka booth lewat tombol Pameran Mall." },
-  { id:"testdrive", name:"Area Test Drive", icon:"🛣️", props:"🛣️ 🚗 💨", desc:"Area test drive. Customer yang lagi coba unit ada di sini.", hint:"Ajak customer test drive dari panel interaksi." },
-  { id:"kantor", name:"Kantor Fleet", icon:"🏭", props:"🏭 🚐 📦", desc:"Kawasan kantor & perusahaan. Incar pembelian fleet.", hint:"Door-to-door fleet butuh Level 4." }
+  { id:"rumah", name:"Rumah", icon:"🏠", x:62, y:78, desc:"Istirahat & manajemen hidup. Setiap pagi berangkat dari sini.", hint:"Tidur buat akhiri hari." },
+  { id:"dealer", name:"Dealer", icon:"🚗", x:50, y:43, desc:"Kantor & showroom. Tamu walk-in datang ke sini.", hint:"Jaga showroom buat dapat walk-in." },
+  { id:"mall", name:"Mall", icon:"🛍️", x:37, y:26, desc:"Pameran & lifestyle. Booth pameran di sini.", hint:"Buka booth pameran mall." },
+  { id:"arena", name:"Arena Event", icon:"🎪", x:27, y:35, desc:"Pameran besar & launching. Lead banyak, biaya besar.", hint:"Pameran besar buat panen lead." },
+  { id:"sirkuit", name:"Sirkuit", icon:"🏁", x:78, y:12, desc:"Area test drive & event otomotif.", hint:"Customer test drive berkumpul di sini." },
+  { id:"leasing", name:"Kantor Leasing", icon:"🏦", x:63, y:44, desc:"Pembiayaan kredit. Konsultasi bikin approval lebih mulus.", hint:"Bawa lead buat cek kredit." },
+  { id:"bank", name:"Bank", icon:"🏛️", x:37, y:89, desc:"Keuangan & investasi. Cek laporan penjualanmu.", hint:"Lihat laporan & tabungan." },
+  { id:"iklan", name:"Kantor Iklan", icon:"📣", x:70, y:30, desc:"Digital marketing. Pasang iklan & buat konten.", hint:"Iklan sosmed dari sini." },
+  { id:"coworking", name:"Co-Working", icon:"💻", x:74, y:55, desc:"Produktivitas & tim. Fleet dan coaching di sini.", hint:"Door-to-door fleet & coaching tim." },
+  { id:"cafe", name:"Café", icon:"☕", x:21, y:46, desc:"Meet customer & relax. Ajak lead ketemu santai.", hint:"Ajak lead ketemu di café." },
+  { id:"pasar", name:"Pasar", icon:"🧺", x:13, y:38, desc:"Observasi pasar & tren pembeli.", hint:"Riset tren, kadang dapat lead." },
+  { id:"taman", name:"Taman Kota", icon:"🌳", x:25, y:62, desc:"Santai & jaga stamina.", hint:"Istirahat sebentar pulihkan energi." },
+  { id:"resto", name:"Resto", icon:"🍽️", x:55, y:58, desc:"Makan & energi.", hint:"Makan buat pulihkan energi." },
+  { id:"gym", name:"Gym", icon:"🏋️", x:6, y:50, desc:"Tingkatkan stamina maksimal.", hint:"Latihan naikkan energi maksimal." },
+  { id:"bengkel", name:"Bengkel", icon:"🔧", x:19, y:86, desc:"Maintenance & aksesoris. Unit siap DO lebih mulus.", hint:"Pasang aksesoris, peluang DO naik." },
+  { id:"spbu", name:"SPBU", icon:"⛽", x:9, y:75, desc:"Transportasi & mobil pribadi.", hint:"Isi bensin sebelum keliling." },
+  { id:"pelabuhan", name:"Pelabuhan", icon:"🚢", x:85, y:40, desc:"Distribusi unit dari pabrik.", hint:"Cek distribusi, DO hari ini lebih lancar." },
+  { id:"wisata", name:"Area Wisata", icon:"📸", x:90, y:55, desc:"Konten & networking di spot wisata.", hint:"Buat konten di spot wisata." },
+  { id:"universitas", name:"Universitas", icon:"🎓", x:17, y:17, desc:"Training & skill buat sales.", hint:"Training naikkan XP." },
+  { id:"camping", name:"Camping Ground", icon:"🏕️", x:8, y:10, desc:"Healing & event alam.", hint:"Healing pulihkan energi & reputasi." },
+  { id:"apartemen", name:"Apartemen", icon:"🏢", x:68, y:72, desc:"Pindah & upgrade hunian.", hint:"Upgrade hunian naikkan reputasi." },
+  { id:"menara", name:"Menara View", icon:"🗼", x:50, y:6, desc:"Unlock area baru di Level 10.", hint:"Butuh Level 10." }
 ];
-const SOURCE_LOCATION = { "Walk-in Showroom":"showroom", "Pameran Mall":"mall", "Fleet / Kantor":"kantor" };
+const SOURCE_LOCATION = { "Walk-in Showroom":"dealer", "Pameran Mall":"mall", "Fleet / Kantor":"coworking", "Arena Event":"arena", "Area Wisata":"wisata" };
 const FIRST_NAMES = ["Budi","Andi","Rina","Dewi","Agus","Sari","Bambang","Rudi","Fitri","Hendra","Yoga","Dian","Eko","Putri","Joko","Ayu","Rizky","Nina","Fajar","Lestari","Dimas","Wulan","Arif","Intan","Galih","Maya","Teguh","Ratna","Bagus","Sinta"];
 const SOURCES = ["Walk-in Showroom","Pameran Mall","Sosmed / TikTok","Database Lama","Referensi Teman","Iklan Online","Fleet / Kantor"];
 
@@ -92,10 +110,11 @@ function newGame(name, brandId){
     money:5, rep:50, sp:0, streak:0, probationMonths:0, probationUnits:0,
     units:0, teamUnitsSoFar:0, commissionEarned:0, teamBoost:0,
     leads:[], log:[], history:[], actedToday:[], fired:false, totalUnitsCareer:0,
-    location:"showroom", selectedLeadId:null, view:"beranda",
+    location:"rumah", selectedLeadId:null, view:"map", mapX:62, mapY:78,
+    maxEnergy:100, doBoost:0, doBoostDay:0, dailyFlags:{},
     dailyStats:{ fu:0, td:0, spk:0, do:0, prospect:0, chat:0 }, claimedMissions:[], promoDay:0
   };
-  log("Hari pertama probation di " + brand().name + ". Pipeline masih kosong — cari lead lewat walk-in, pameran, konten, atau iklan. Target: 3 unit/bulan!", "good");
+  log("Hari pertama probation di " + brand().name + ". Berangkat dari rumah, jalan ke Dealer buat mulai cari lead. Target: 3 unit/bulan!", "good");
   saveGame();
   return S;
 }
@@ -195,13 +214,13 @@ const PROSPECT_ACTIONS = [
       const n = clamp(Math.round(rand(0.6,1.8) * (0.7 + S.skills.digital*0.15) * brand().traffic), 1, 3);
       addLeads(n,"Iklan Sosmed"); log("Iklan jalan: " + n + " lead masuk lewat HP.", "good"); gainXP(4); } },
   { id:"showroom", name:"🏢 Jaga Showroom (Walk-in)", cost:25, desc:"Sambut tamu yang datang langsung.",
-    run(){ S.location = "showroom"; const n = clamp(Math.round(rand(0.2,1.2) * brand().traffic), 0, 2);
+    run(){ setPosTo("dealer"); const n = clamp(Math.round(rand(0.2,1.2) * brand().traffic), 0, 2);
       if (n>0){ addLeads(n,"Walk-in Showroom"); log(n + " tamu walk-in masuk pipeline.", "good"); }
       else log("Showroom sepi hari ini, belum ada walk-in.");
       gainXP(3); } },
   { id:"pameran", name:"🎪 Pameran Mall", cost:40, money:0.2, desc:"Biaya Rp 0,2 jt. Lead banyak, kualitas campur.",
     run(){ if (S.money < 0.2){ log("Tabungan tidak cukup buat pameran.", "bad"); return false; }
-      S.money -= 0.2; S.location = "mall"; const n = randInt(2,3); addLeads(n,"Pameran Mall");
+      S.money -= 0.2; setPosTo("mall"); const n = randInt(2,3); addLeads(n,"Pameran Mall");
       log("Pameran mall: " + n + " lead baru terkumpul.", "good"); gainXP(5); } },
   { id:"database", name:"🗂️ Follow-up Database Lama", cost:20, desc:"Hidupkan lagi lead lama yang sempat hilang/ghosting.",
     run(){ const lost = S.leads.filter(l=>l.status==="lost");
@@ -217,12 +236,20 @@ const PROSPECT_ACTIONS = [
       gainXP(3); } },
   { id:"fleet", name:"🏭 Door-to-Door Fleet", cost:30, desc:"Butuh Level 4. Incar pembelian perusahaan.",
     run(){ if (S.level < 4){ log("Fitur fleet terbuka di Level 4.", "bad"); return false; }
-      S.location = "kantor";
+      setPosTo("coworking");
       if (Math.random() < 0.5 + S.skills.jaringan*0.05){ const l = addLeads(1,"Fleet / Kantor")[0];
         l.typeId = "fleet"; l.units = randInt(2,4);
         log("Perusahaan " + l.name + " berminat fleet " + l.units + " unit!", "good"); }
       else log("Kunjungan fleet belum membuahkan hasil.");
       gainXP(5); } },
+  { id:"arena", name:"🎪 Pameran Besar Arena Event", cost:50, money:0.5, desc:"Biaya Rp 0,5 jt. Lead banyak dari event otomotif besar.",
+    run(){ if (S.money < 0.5){ log("Tabungan tidak cukup buat pameran besar.", "bad"); return false; }
+      S.money -= 0.5; setPosTo("arena"); const n = randInt(3,5); addLeads(n,"Arena Event");
+      log("Pameran besar: " + n + " lead baru terkumpul!", "good"); gainXP(6); } },
+  { id:"wisata", name:"📸 Konten di Area Wisata", cost:20, desc:"Buat konten di spot wisata. Lead + reputasi.",
+    run(){ setPosTo("wisata"); const n = clamp(Math.round(rand(0.4,1.4) * (0.7 + S.skills.digital*0.15)), 1, 2);
+      addLeads(n,"Area Wisata"); S.rep = clamp(S.rep+1,0,100);
+      log("Konten wisata jadi: " + n + " lead masuk, reputasi naik.", "good"); gainXP(4); } },
   { id:"coaching", name:"👥 Coaching Tim", cost:25, desc:"Khusus SPV ke atas. Naikkan performa tim bulan ini.",
     run(){ if (rank().team === 0){ log("Kamu belum punya tim. Naik SPV dulu.", "bad"); return false; }
       S.teamBoost += 1; log("Tim makin semangat. Boost performa bulan ini: +" + (S.teamBoost*5) + "%.", "good"); gainXP(4); } }
@@ -299,7 +326,7 @@ function leadAction(leadId, action){
     mark();
     const chance = 30 + sk.produk*4 + lead.interest*0.25;
     if (Math.random()*100 < chance){
-      lead.stage = Math.max(lead.stage, 2); lead.patience += 1; lead.location = "testdrive"; S.location = "testdrive"; bump("td");
+      lead.stage = Math.max(lead.stage, 2); lead.patience += 1; lead.location = "sirkuit"; setPosTo("sirkuit"); bump("td");
       let gain = randInt(10,16);
       if (t.id==="hunter") gain = Math.round(gain/3);
       lead.interest = clamp(lead.interest + gain, 0, 100);
@@ -355,7 +382,7 @@ function leadAction(leadId, action){
   else if (action==="do"){
     if (!spendEnergy(15)) return render();
     mark();
-    let chance = 52 + sk.followup*2;
+    let chance = 52 + sk.followup*2 + (S.doBoost||0) + (S.doBoostDay === S.month*100 + S.day ? 10 : 0);
     if (!lead.creditChecked && t.credit < 60) chance -= 20;
     if (lead.creditOk === false) chance -= 35;
     if (t.id==="sultan") chance += 15;
@@ -389,7 +416,7 @@ const EVENTS = [
 function endDay(){
   if (S.fired) return;
   for (const lead of activeLeads()){
-    if (lead.location === "testdrive") lead.location = "showroom";
+    if (lead.location === "sirkuit") lead.location = "dealer";
     lead.daysOld++; lead.patience--;
     if (!S.actedToday.includes(lead.id)) lead.interest = clamp(lead.interest-3,0,100);
     const t = buyerType(lead);
@@ -408,8 +435,10 @@ function endDay(){
   S.actedToday = [];
   S.dailyStats = { fu:0, td:0, spk:0, do:0, prospect:0, chat:0 };
   S.claimedMissions = [];
+  S.dailyFlags = {};
   S.day++;
-  S.energy = 100;
+  S.energy = S.maxEnergy || 100;
+  setPosTo("rumah");
   if (S.day > 30){ endMonth(); }
   else log("— Hari " + S.day + ", Bulan " + S.month + " —");
   saveGame(); render();
@@ -467,8 +496,8 @@ function endMonth(){
   }
   report.verdict = verdict;
 
-  S.month++; S.day = 1; S.energy = 100;
-  S.units = 0; S.teamUnitsSoFar = 0; S.commissionEarned = 0; S.teamBoost = 0;
+  S.month++; S.day = 1; S.energy = S.maxEnergy || 100;
+  S.units = 0; S.teamUnitsSoFar = 0; S.commissionEarned = 0; S.teamBoost = 0; S.doBoost = 0;
   for (const l of S.leads) if (l.status==="active") l.patience = Math.max(l.patience, 3);
 
   if (firedNow){ S.fired = true; }
@@ -497,7 +526,7 @@ function applyToBrand(brandId, voluntary){
         l.lastMsg = "Brand baru: " + b.name + ". Perlu ditawari ulang."; carried++;
       }
     }
-    S.location = "showroom"; S.selectedLeadId = null;
+    setPosTo("rumah"); S.selectedLeadId = null;
     if (!voluntary) S.rep = clamp(S.rep-5,0,100);
     log("Diterima di " + b.name + " sebagai " + rank().name + ". Database lead kebawa: " + carried + " lead aktif bisa ditawari brand baru, termasuk tukar tambah. Target: " + monthTarget() + " unit/bulan.", "good");
     hideModal();
@@ -530,7 +559,14 @@ function loadGame(){
     const data = JSON.parse(raw);
     S = data.S; leadSeq = data.leadSeq || 100;
     S.location = S.location || "showroom"; S.selectedLeadId = S.selectedLeadId || null;
-    S.view = S.view || "beranda";
+    S.view = ["map","aktivitas","customer","inventori","karier","event"].includes(S.view) ? S.view : "map";
+    const OLD_LOC = { showroom:"dealer", testdrive:"sirkuit", kantor:"coworking" };
+    S.location = OLD_LOC[S.location] || S.location || "rumah";
+    S.maxEnergy = S.maxEnergy || 100; S.doBoost = S.doBoost || 0; S.doBoostDay = S.doBoostDay || 0; S.dailyFlags = S.dailyFlags || {};
+    const pin0 = LOCATIONS.find(x=>x.id===S.location);
+    S.mapX = (typeof S.mapX === "number") ? S.mapX : (pin0 ? pin0.x : 62);
+    S.mapY = (typeof S.mapY === "number") ? S.mapY : (pin0 ? pin0.y : 78);
+    for (const l of (S.leads||[])) l.location = OLD_LOC[l.location] || l.location;
     S.dailyStats = S.dailyStats || { fu:0, td:0, spk:0, do:0, prospect:0, chat:0 };
     S.claimedMissions = S.claimedMissions || []; S.promoDay = S.promoDay || 0;
     for (const l of (S.leads||[])){ l.location = l.location || SOURCE_LOCATION[l.source] || "phone"; l.fuCount = l.fuCount||0; l.lastMsg = l.lastMsg || ""; }
@@ -540,6 +576,107 @@ function loadGame(){
 function resetGame(){
   if (typeof localStorage !== "undefined") localStorage.removeItem(SAVE_KEY);
   S = null;
+}
+
+
+/* ---------- Gerak di Map ---------- */
+function setPosTo(locId){
+  const l = LOCATIONS.find(x=>x.id===locId);
+  if (!l) return;
+  S.mapX = l.x; S.mapY = l.y; S.location = locId;
+}
+function updateLocationFromPos(){
+  const near = LOCATIONS.find(l=>Math.hypot(l.x-S.mapX, l.y-S.mapY) <= 7);
+  S.location = near ? near.id : "jalan";
+}
+function moveTo(x, y){
+  if (!S || S.fired) return;
+  x = clamp(x, 2, 98); y = clamp(y, 4, 96);
+  const dist = Math.hypot(x-S.mapX, y-S.mapY);
+  const cost = Math.min(5, Math.round(dist/18));
+  if (cost > 0 && !spendEnergy(cost)) return render();
+  S.mapX = x; S.mapY = y;
+  updateLocationFromPos();
+  saveGame(); render();
+}
+function moveStep(dx, dy){ moveTo(S.mapX+dx, S.mapY+dy); }
+function mapClick(event){
+  const rect = event.currentTarget.getBoundingClientRect();
+  moveTo((event.clientX-rect.left)/rect.width*100, (event.clientY-rect.top)/rect.height*100);
+}
+function dayKey(){ return S.month*100 + S.day; }
+function doLocationAction(id){
+  if (!S || S.fired) return;
+  const lead = S.leads.find(l=>l.id===S.selectedLeadId && l.status==="active");
+  if (id==="tidur"){ endDay(); return; }
+  if (id==="leasing"){
+    if (!lead){ log("Pilih lead dulu di HP atau klik customer, baru konsultasi leasing."); render(); return; }
+    if (!spendEnergy(10)) return render();
+    lead.creditChecked = true;
+    lead.creditOk = Math.random()*100 < buyerType(lead).credit + 25 + S.skills.followup*2;
+    if (lead.creditOk){ lead.interest = clamp(lead.interest+5,0,100); log("Konsultasi leasing " + lead.name + ": peluang approval bagus!", "good"); }
+    else log("Konsultasi leasing " + lead.name + ": masih perlu DP lebih besar / penjamin.", "bad");
+    gainXP(3);
+  }
+  else if (id==="training"){
+    if ((S.dailyFlags.train||0) >= 2){ log("Training hari ini sudah cukup. Besok lagi."); render(); return; }
+    if (S.money < 0.3){ log("Tabungan tidak cukup buat training.", "bad"); render(); return; }
+    if (!spendEnergy(20)) return render();
+    S.money -= 0.3; S.dailyFlags.train = (S.dailyFlags.train||0)+1;
+    gainXP(30); log("Training selesai: +30 XP.", "good");
+  }
+  else if (id==="observasi"){
+    if (!spendEnergy(10)) return render();
+    if (Math.random() < 0.5){ S.rep = clamp(S.rep+1,0,100); log("Observasi pasar: kamu paham tren pembeli. Reputasi naik.", "good"); }
+    if (Math.random() < 0.3){ addLeads(1,"Pasar"); log("Ngobrol di pasar, dapat 1 lead baru!", "good"); }
+    gainXP(3);
+  }
+  else if (id==="istirahat"){
+    if (S.dailyFlags.taman){ log("Sudah istirahat di taman hari ini."); render(); return; }
+    S.dailyFlags.taman = true; S.energy = clamp(S.energy+15, 0, S.maxEnergy||100);
+    log("Istirahat di taman: energi +15.", "good");
+  }
+  else if (id==="makan"){
+    if (S.money < 0.1){ log("Tabungan tidak cukup buat makan.", "bad"); render(); return; }
+    S.money -= 0.1; S.energy = clamp(S.energy+30, 0, S.maxEnergy||100);
+    log("Makan enak: energi +30.", "good");
+  }
+  else if (id==="gym"){
+    if ((S.maxEnergy||100) >= 150){ log("Stamina sudah maksimal."); render(); return; }
+    if (!spendEnergy(20)) return render();
+    S.maxEnergy = (S.maxEnergy||100) + 5;
+    log("Latihan gym: energi maksimal naik jadi " + S.maxEnergy + ".", "good"); gainXP(5);
+  }
+  else if (id==="bengkel"){
+    if (S.money < 0.2){ log("Tabungan tidak cukup buat aksesoris.", "bad"); render(); return; }
+    if (!spendEnergy(10)) return render();
+    S.money -= 0.2; S.doBoost = 10;
+    log("Unit disiapkan + aksesoris: peluang DO naik bulan ini.", "good");
+  }
+  else if (id==="distribusi"){
+    if (!spendEnergy(10)) return render();
+    S.doBoostDay = dayKey();
+    log("Distribusi unit lancar: peluang DO naik hari ini.", "good");
+  }
+  else if (id==="camping"){
+    if (S.dailyFlags.camping){ log("Sudah healing hari ini."); render(); return; }
+    if (S.money < 0.2){ log("Tabungan tidak cukup buat camping.", "bad"); render(); return; }
+    S.money -= 0.2; S.dailyFlags.camping = true;
+    S.energy = S.maxEnergy||100; S.rep = clamp(S.rep+2,0,100);
+    log("Healing di camping ground: energi penuh, reputasi naik.", "good");
+  }
+  else if (id==="apartemen"){
+    if (S.money < 5){ log("Upgrade hunian butuh Rp 5 jt. Tabungan belum cukup.", "bad"); render(); return; }
+    S.money -= 5; S.rep = clamp(S.rep+5,0,100);
+    log("Hunian di-upgrade. Reputasi naik +5.", "good");
+  }
+  else if (id==="menara"){
+    if (S.level < 10){ log("Menara View terkunci. Butuh Level 10 (kamu Level " + S.level + ").", "bad"); render(); return; }
+    if (S.dailyFlags.menara){ log("Sudah naik menara hari ini."); render(); return; }
+    S.dailyFlags.menara = true; S.rep = clamp(S.rep+3,0,100); gainXP(10);
+    log("Pemandangan dari Menara View: reputasi +3, +10 XP.", "good");
+  }
+  saveGame(); render();
 }
 
 /* ---------- Render ---------- */
@@ -589,7 +726,15 @@ function customerLine(lead){
 }
 
 function setView(v){ S.view = v; saveGame(); render(); }
-function goLocation(loc){ S.location = loc; S.view = "beranda"; saveGame(); render(); }
+function goLocation(id){
+  const l = LOCATIONS.find(x=>x.id===id);
+  if (!l) return;
+  S.view = "map";
+  moveTo(l.x, l.y);
+  const here = activeLeads().find(x=>x.location===id);
+  if (here) S.selectedLeadId = here.id;
+  render();
+}
 function selectLead(id){ S.selectedLeadId = id; saveGame(); render(); }
 function phoneOpen(id){ phoneLeadId = id; phoneView = "chat"; S.selectedLeadId = id; render(); }
 function phoneBack(){ phoneLeadId = null; render(); }
@@ -633,49 +778,79 @@ function leadButtons(lead, direct){
   return h;
 }
 
-function renderRail(){
-  const missions = dailyMissions();
-  const claimable = missions.filter(m=> (S.dailyStats[m.key]||0) >= m.goal && !S.claimedMissions.includes(m.id)).length;
-  const items = [
-    ["misi","🎁","Misi Harian", claimable],
-    ["target","🎯","Target Sales", 0],
-    ["peringkat","🏆","Peringkat", S.skillPoints],
-    ["promo","⭐","Event Promo", 0]
-  ];
-  el("railMenu").innerHTML = items.map(i =>
-    '<button class="rail-btn' + (S.view===i[0] ? " active" : "") + '" onclick="setView(\'' + i[0] + '\')">' +
-    (i[3]>0 ? '<span class="rail-badge">' + i[3] + "</span>" : "") +
-    '<span class="ric">' + i[1] + "</span>" + i[2] + "</button>"
-  ).join("");
-}
+
 
 function renderBottomNav(){
-  const items = [["beranda","🏠","Beranda"],["katalog","🚗","Katalog Mobil"],["data","👥","Data Customer"],["jadwal","📅","Jadwal Follow Up"],["laporan","📊","Laporan Penjualan"]];
-  el("bottomNav").innerHTML = items.map(i =>
-    '<button class="nav-btn' + (S.view===i[0] ? " active" : "") + '" onclick="setView(\'' + i[0] + '\')"><span class="nic">' + i[1] + "</span>" + i[2] + "</button>"
-  ).join("") + '<button class="nav-prospek" onclick="setView(\'prospek\')">🚗➕ Tambah Prospek</button>';
+  const items = [
+    ["map","🗺️","Map"],["aktivitas","🎯","Aktivitas"],["customer","👥","Customer"],
+    ["inventori","🚗","Inventori"],["karier","🏆","Karier"],["event","🎁","Event"]
+  ];
+  const newCount = activeLeads().filter(l=>l.stage===0).length;
+  el("bottomNav").innerHTML = items.map(([v,icon,label]) =>
+    '<button class="nav-item' + (S.view===v ? " active" : "") + '" onclick="setView(\'' + v + '\')">' + icon + "<span>" + label +
+    (v==="customer" && newCount ? ' <span class="nav-badge">' + newCount + "</span>" : "") + "</span></button>"
+  ).join("") + '<button class="nav-run" onclick="endDay()">📅 Jalankan Hari Ini ▶</button>';
 }
 
-function stageBeranda(){
-  const loc = LOCATIONS.find(l=>l.id===S.location) || LOCATIONS[0];
+let prevMapX = null, prevMapY = null;
+
+function locationActionsHTML(locId){
+  const b = (fn,label) => '<button class="btn small" onclick="' + fn + '">' + label + "</button>";
+  const lead = S.leads.find(l=>l.id===S.selectedLeadId && l.status==="active");
+  switch(locId){
+    case "rumah": return b("doLocationAction('tidur')","😴 Tidur (Akhiri Hari)") + b("setView('karier')","📊 Lihat Laporan");
+    case "dealer": return b("doProspect('showroom')","🏢 Jaga Showroom (Walk-in)");
+    case "mall": return b("doProspect('pameran')","🎪 Buka Booth Pameran");
+    case "arena": return b("doProspect('arena')","🎪 Pameran Besar");
+    case "sirkuit": return '<span class="muted small">Klik customer lalu pilih Test Drive buat coba unit di sini.</span>';
+    case "leasing": return b("doLocationAction('leasing')","🏦 Konsultasi Leasing" + (lead ? " (" + esc(lead.name) + ")" : ""));
+    case "bank": return b("setView('karier')","📊 Laporan & Tabungan");
+    case "iklan": return b("doProspect('iklan')","📣 Pasang Iklan") + b("doProspect('sosmed')","📱 Posting Konten");
+    case "coworking": return b("doProspect('fleet')","🏭 Door-to-Door Fleet") + b("doProspect('coaching')","👥 Coaching Tim");
+    case "cafe": return lead ? b("leadAction(" + lead.id + ",'meet')","☕ Ajak " + esc(lead.name) + " Ketemu") : '<span class="muted small">Pilih lead di HP buat diajak ketemu di café.</span>';
+    case "pasar": return b("doLocationAction('observasi')","🧺 Observasi Pasar (10 energi)");
+    case "taman": return b("doLocationAction('istirahat')","🌳 Istirahat (+15 energi)");
+    case "resto": return b("doLocationAction('makan')","🍽️ Makan (+30 energi, Rp 0,1 jt)");
+    case "gym": return b("doLocationAction('gym')","🏋️ Latihan Stamina (20 energi)");
+    case "bengkel": return b("doLocationAction('bengkel')","🔧 Pasang Aksesoris (Rp 0,2 jt)");
+    case "spbu": return '<span class="muted small">Tangki penuh. Siap keliling kota lagi.</span>';
+    case "pelabuhan": return b("doLocationAction('distribusi')","🚢 Cek Distribusi Unit (10 energi)");
+    case "wisata": return b("doProspect('wisata')","📸 Buat Konten Wisata");
+    case "universitas": return b("doLocationAction('training')","🎓 Training Skill (+30 XP, Rp 0,3 jt)");
+    case "camping": return b("doLocationAction('camping')","🏕️ Healing (Rp 0,2 jt)");
+    case "apartemen": return b("doLocationAction('apartemen')","🏢 Upgrade Hunian (Rp 5 jt)");
+    case "menara": return b("doLocationAction('menara')", S.level>=10 ? "🗼 Naik Menara View" : "🔒 Terkunci (Level 10)");
+    default: return '<span class="muted small">Kamu lagi di jalan. Klik pin lokasi atau jalan pakai D-pad / tombol panah.</span>';
+  }
+}
+
+function stageMap(){
+  const loc = LOCATIONS.find(l=>l.id===S.location);
   const here = activeLeads().filter(l=>l.location===S.location);
-  const customers = here.slice(0,6).map(l =>
-    '<button class="char customer' + (S.selectedLeadId===l.id ? " selected" : "") + '" onclick="selectLead(' + l.id + ')">' +
-    customerSVG(l, 64) + '<br><span class="name-tag">' + esc(l.name) + " • " + STAGES[l.stage] + "</span></button>"
+  const pins = LOCATIONS.map(l =>
+    '<button class="map-pin' + (S.location===l.id ? " active" : "") + (l.id==="menara" && S.level<10 ? " locked" : "") + '" style="left:' + l.x + "%;top:" + l.y + '%" onclick="event.stopPropagation();goLocation(\'' + l.id + '\')">' +
+    l.icon + " " + l.name + "</button>"
   ).join("");
-  const promo = PROMOS[(S.month*31+S.day) % PROMOS.length];
-  let h = '<div class="location-bar">' + LOCATIONS.map(l =>
-    '<button class="btn small' + (l.id===S.location ? " active-loc" : "") + '" onclick="goLocation(\'' + l.id + '\')">' + l.icon + " " + l.name + "</button>"
-  ).join("") + "</div>";
-  h += '<div class="scene loc-' + loc.id + '">' +
-    '<div class="scene-title">' + loc.icon + " " + loc.name + (loc.id==="showroom" ? " — " + esc(brand().name) : "") + "</div>" +
-    '<div class="scene-desc">' + loc.desc + "</div>" +
-    '<div class="scene-stats"><span class="stat-card deals">🤝 Customer Deals <b>' + activeLeads().length + '</b></span>' +
-    '<span class="stat-card units">🚗 Unit Terjual <b>' + S.totalUnitsCareer + "</b></span></div>" +
-    '<div class="scene-floor"><div class="char salesman">' + salesmanSVG(104) + '<br><span class="name-tag">' + esc(S.name) + " (" + rank().name + ")</span></div>" +
-    (customers || '<div class="muted small" style="background:rgba(15,23,42,.7);padding:.5rem;border-radius:.6rem">Belum ada customer di sini. ' + loc.hint + "</div>") + "</div>" +
-    '<div class="promo-banner"><span>🎉 <b>' + promo + '</b><br><span class="small">' + esc(brand().name) + ' — sebarkan ke semua lead hari ini</span></span>' +
-    '<button class="btn primary" onclick="sebarkanPromo()">Sebarkan Promo</button></div></div>';
+  const custTokens = here.slice(0,5).map((l,i) =>
+    '<button class="map-cust" style="left:' + clamp((loc?loc.x:50) + (i-2)*4.5, 3, 97) + "%;top:" + clamp((loc?loc.y:50) + 6, 6, 96) + '%" onclick="event.stopPropagation();selectLead(' + l.id + ')">' + customerSVG(l, 34) + "</button>"
+  ).join("");
+  let h = '<div class="rotate-hint">📱 Putar HP ke landscape (16:9) buat pengalaman map terbaik.</div>';
+  h += '<div class="map-wrap" onclick="mapClick(event)">' +
+    '<img class="map-bg" src="map-bg.jpg" alt="Map kota">' + pins + custTokens +
+    '<div class="map-char" id="mapChar" style="left:' + S.mapX + "%;top:" + S.mapY + '%">' + salesmanSVG(52) + '<br><span class="name-tag">' + esc(S.name) + "</span></div>" +
+    '<div class="map-hint">📍 ' + (loc ? loc.name : "Di jalan") + " • Klik map / pin buat jalan</div>" +
+    '<div class="dpad"><button class="up" onclick="event.stopPropagation();moveStep(0,-5)">▲</button>' +
+    '<button class="left" onclick="event.stopPropagation();moveStep(-5,0)">◀</button>' +
+    '<button class="right" onclick="event.stopPropagation();moveStep(5,0)">▶</button>' +
+    '<button class="down" onclick="event.stopPropagation();moveStep(0,5)">▼</button></div></div>';
+
+  h += '<div class="location-panel"><h4>' + (loc ? loc.icon + " " + loc.name + (loc.id==="dealer" ? " — " + esc(brand().name) : "") : "🛣️ Di Jalan") + "</h4>" +
+    '<div class="muted small">' + (loc ? loc.desc : "Belum sampai lokasi mana pun.") + "</div>" +
+    '<div class="lead-actions">' + locationActionsHTML(S.location) + "</div>" +
+    '<div class="scene-stats" style="margin-top:.5rem"><span class="stat-card deals">🤝 Customer Deals <b>' + activeLeads().length + '</b></span>' +
+    '<span class="stat-card units">🚗 Unit Terjual <b>' + S.totalUnitsCareer + "</b></span>" +
+    '<span class="stat-card" style="background:linear-gradient(135deg,#dc2626,#f97316)">🎯 Target <b>' + totalUnits() + "/" + monthTarget() + "</b></span></div></div>";
+
   const lead = S.leads.find(l=>l.id===S.selectedLeadId && l.status==="active");
   if (!lead){
     h += '<div class="empty" style="margin-top:.6rem">Klik customer di lokasi ini buat ketemu langsung, atau buka HP Sales Tools buat follow-up lead.</div>';
@@ -691,13 +866,22 @@ function stageBeranda(){
       '<div class="mini-progress"><div style="width:' + lead.interest + '%"></div></div>' +
       '<div class="speech">“' + esc(customerLine(lead)) + '”</div>' +
       (isHere ? '<div class="lead-actions">' + leadButtons(lead, true) + "</div>"
-              : '<div class="muted small">Customer ini lagi tidak di lokasi kamu. Ajak ketemu lewat HP, atau pindah lokasi.</div><div class="lead-actions">' + leadButtons(lead, false) + "</div>") +
+              : '<div class="muted small">Customer ini lagi tidak di lokasi kamu. Ajak ketemu lewat HP, atau jalan ke lokasinya.</div><div class="lead-actions">' + leadButtons(lead, false) + "</div>") +
       "</div>";
   }
   h += '<div class="log-feed">' + S.log.slice(0,8).map(l =>
     '<div class="log-item ' + l.kind + '"><span class="muted">B' + l.month + " H" + l.day + "</span> " + esc(l.msg) + "</div>"
   ).join("") + "</div>";
   return h;
+}
+
+function animateMapChar(){
+  const tok = el("mapChar");
+  if (!tok) return;
+  if (prevMapX === null){ prevMapX = S.mapX; prevMapY = S.mapY; return; }
+  tok.style.left = prevMapX + "%"; tok.style.top = prevMapY + "%";
+  requestAnimationFrame(()=>{ tok.style.left = S.mapX + "%"; tok.style.top = S.mapY + "%"; });
+  prevMapX = S.mapX; prevMapY = S.mapY;
 }
 
 function stageKatalog(){
@@ -798,17 +982,15 @@ function stagePromo(){
 }
 
 function renderStage(){
-  const v = S.view || "beranda";
+  const v = S.view || "map";
   el("stageBody").innerHTML =
-    v==="katalog" ? stageKatalog() :
-    v==="data" ? stageData() :
-    v==="jadwal" ? stageJadwal() :
-    v==="laporan" ? stageLaporan() :
-    v==="prospek" ? stageProspek() :
-    v==="misi" ? stageMisi() :
-    v==="target" ? stageTarget() :
-    v==="peringkat" ? stagePeringkat() :
-    v==="promo" ? stagePromo() : stageBeranda();
+    v==="aktivitas" ? stageProspek() + stageMisi() :
+    v==="customer" ? stageData() + stageJadwal() :
+    v==="inventori" ? stageKatalog() :
+    v==="karier" ? stagePeringkat() + stageTarget() + stageLaporan() :
+    v==="event" ? stagePromo() :
+    stageMap();
+  animateMapChar();
 }
 
 function renderPhone(){
@@ -877,7 +1059,7 @@ function renderPhone(){
 
 function render(){
   if (typeof document === "undefined" || !S) return;
-  el("hudEnergy").textContent = S.energy + "/100";
+  el("hudEnergy").textContent = S.energy + "/" + (S.maxEnergy||100);
   el("hudMoney").textContent = fmtRp(S.money);
   el("hudRep").textContent = S.rep;
   el("hudTime").textContent = "B" + S.month + " H" + S.day + "/30";
@@ -890,7 +1072,6 @@ function render(){
   const tgt = monthTarget();
   el("targetText").textContent = "Target " + totalUnits() + "/" + tgt + " unit";
   el("targetBar").style.width = clamp(totalUnits()/tgt*100,0,100) + "%";
-  renderRail();
   renderStage();
   renderPhone();
   renderBottomNav();
@@ -953,9 +1134,16 @@ function init(){
 
   el("btnStart").addEventListener("click", () => { newGame(el("playerName").value.trim() || "Erik", sel.value); showGame(); });
   el("btnContinue").addEventListener("click", () => { if (loadGame()) showGame(); });
-  el("btnEndDay").addEventListener("click", endDay);
   el("btnSave").addEventListener("click", () => { saveGame(); log("Karier tersimpan.", "good"); render(); });
   el("btnResign").addEventListener("click", () => { if (S && !S.fired) showJobMarket(true); });
+  document.addEventListener("keydown", (e)=>{
+    if (!S || el("gameScreen").classList.contains("hidden")) return;
+    const k = e.key.toLowerCase();
+    if (k==="arrowup"||k==="w") moveStep(0,-5);
+    else if (k==="arrowdown"||k==="s") moveStep(0,5);
+    else if (k==="arrowleft"||k==="a") moveStep(-5,0);
+    else if (k==="arrowright"||k==="d") moveStep(5,0);
+  });
   el("btnReset").addEventListener("click", () => {
     if (confirm("Reset karier dari nol? Save lama hilang.")){ resetGame(); location.reload(); }
   });
@@ -964,5 +1152,5 @@ if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded
 
 if (typeof module !== "undefined" && module.exports){
   module.exports = { BRANDS, RANKS, BUYER_TYPES, LOCATIONS, MISSIONS, dailyMissions, claimMission, hitungCicilan, sebarkanPromo, broadcastModel, newGame, addLeads, doProspect, doBroadcast, leadAction, endDay, endMonth,
-    applyToBrand, spendSkillPoint, monthTarget, totalUnits, activeLeads, setView, setPhoneView, phoneOpen, getState: () => S };
+    applyToBrand, spendSkillPoint, monthTarget, totalUnits, activeLeads, setView, setPhoneView, phoneOpen, moveTo, moveStep, doLocationAction, getState: () => S };
 }
