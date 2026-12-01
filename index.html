@@ -25,7 +25,7 @@
 <section id="startScreen" class="start-screen">
   <div class="start-card">
     <h2>Mulai Karier Sales 🚗</h2>
-    <p class="muted">Mulai dari <b>Probation</b> dengan target <b>3 unit/bulan</b>. Kejar SPK, jaga follow-up, naik jadi Sales, SPV, sampai Kepala Cabang. Gagal target terus? Siap-siap kena SP dan dipecat, lalu cari brand baru.</p>
+    <p class="muted">Mulai dari <b>Probation</b> dengan target <b>3 unit/bulan</b> dan <b>pipeline kosong</b>. Cari lead sendiri lewat walk-in showroom, pameran mall, konten & iklan sosmed. Kejar SPK, jaga follow-up lewat HP, naik jadi Sales, SPV, sampai Kepala Cabang. Gagal target terus? Siap-siap kena SP dan dipecat, lalu cari brand baru — database lead-mu tetap kebawa.</p>
     <label>Nama kamu
       <input id="playerName" type="text" value="Erik" maxlength="24">
     </label>
@@ -62,7 +62,7 @@
 
   <div class="layout">
     <aside class="panel left">
-      <h3>Prospecting Hari Ini</h3>
+      <h3>Cari Leads</h3>
       <div id="prospectActions"></div>
       <button id="btnEndDay" class="btn primary big">Akhiri Hari ⏭️</button>
       <h3>Skill</h3>
@@ -72,11 +72,21 @@
     </aside>
 
     <section class="panel center">
-      <h3>Pipeline Leads <span id="leadCount" class="muted"></span></h3>
-      <div id="pipeline"></div>
+      <h3>Lokasi</h3>
+      <div id="locationBar" class="location-bar"></div>
+      <div id="scene" class="scene"></div>
+      <div id="interactionBox"></div>
     </section>
 
     <aside class="panel right">
+      <div class="phone">
+        <div class="phone-notch"></div>
+        <div class="phone-head">
+          <span>📱 HP Leads</span><span id="phoneCount" class="badge"></span>
+        </div>
+        <div id="phoneFilters" class="phone-filters"></div>
+        <div id="phoneBody" class="phone-body"></div>
+      </div>
       <h3>Catatan Lapangan</h3>
       <div id="logFeed" class="log-feed"></div>
       <h3>Riwayat Bulan</h3>
