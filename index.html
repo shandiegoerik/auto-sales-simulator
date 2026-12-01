@@ -7,24 +7,9 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="topbar">
-  <div class="brand-title">
-    <div class="logo">🏁</div>
-    <div>
-      <h1>SPK Hunter</h1>
-      <p>Sales Otomotif Simulator</p>
-    </div>
-  </div>
-  <div class="top-actions">
-    <button id="btnSave" class="btn ghost">💾 Simpan</button>
-    <button id="btnResign" class="btn ghost danger">Pindah Brand</button>
-    <button id="btnReset" class="btn ghost danger">Reset Karier</button>
-  </div>
-</header>
-
 <section id="startScreen" class="start-screen">
   <div class="start-card">
-    <h2>Mulai Karier Sales 🚗</h2>
+    <h2>🏁 SPK Hunter</h2>
     <p class="muted">Mulai dari <b>Probation</b> dengan target <b>3 unit/bulan</b> dan <b>pipeline kosong</b>. Cari lead sendiri lewat walk-in showroom, pameran mall, konten & iklan sosmed. Kejar SPK, jaga follow-up lewat HP, naik jadi Sales, SPV, sampai Kepala Cabang. Gagal target terus? Siap-siap kena SP dan dipecat, lalu cari brand baru — database lead-mu tetap kebawa.</p>
     <label>Nama kamu
       <input id="playerName" type="text" value="Erik" maxlength="24">
@@ -38,62 +23,54 @@
   </div>
 </section>
 
-<main id="gameScreen" class="hidden">
-  <section class="stats-bar">
-    <div class="stat"><span>Sales</span><strong id="stName">-</strong></div>
-    <div class="stat"><span>Jabatan</span><strong id="stRank">-</strong></div>
-    <div class="stat"><span>Brand</span><strong id="stBrand">-</strong></div>
-    <div class="stat"><span>Waktu</span><strong id="stTime">-</strong></div>
-    <div class="stat"><span>Level</span><strong id="stLevel">-</strong></div>
-    <div class="stat"><span>Tabungan</span><strong id="stMoney">-</strong></div>
-    <div class="stat"><span>Reputasi</span><strong id="stRep">-</strong></div>
-    <div class="stat warn"><span>SP</span><strong id="stSP">-</strong></div>
-  </section>
-
-  <section class="target-box">
-    <div class="target-head">
-      <span id="targetText">Target bulan ini</span>
-      <span id="energyText">Energi 100</span>
+<div id="gameScreen" class="hidden game-shell">
+  <div class="hud">
+    <div class="hud-logo">SPK <span>Hunter</span></div>
+    <div class="hud-chips">
+      <span class="chip energy">⚡ <b id="hudEnergy">100/100</b></span>
+      <span class="chip money">💰 <b id="hudMoney">Rp 0</b></span>
+      <span class="chip rep">💎 <b id="hudRep">50</b></span>
+      <span class="chip time">📅 <b id="hudTime">B1 H1</b></span>
+      <button id="btnSave" class="icon-btn" title="Simpan">💾</button>
+      <button id="btnResign" class="icon-btn" title="Pindah Brand">🔀</button>
+      <button id="btnReset" class="icon-btn" title="Reset Karier">⚙️</button>
     </div>
-    <div class="progress"><div id="targetBar"></div></div>
-    <div class="progress energy"><div id="energyBar"></div></div>
-    <div class="xp-row"><span id="xpText">XP</span><div class="progress xp"><div id="xpBar"></div></div></div>
-  </section>
+  </div>
 
-  <div class="layout">
-    <aside class="panel left">
-      <h3>Cari Leads</h3>
-      <div id="prospectActions"></div>
-      <button id="btnEndDay" class="btn primary big">Akhiri Hari ⏭️</button>
-      <h3>Skill</h3>
-      <div id="skillsBox"></div>
-      <h3>Tangga Karier</h3>
-      <ol id="careerLadder" class="ladder"></ol>
-    </aside>
+  <div class="player-bar">
+    <div id="playerAvatar" class="player-avatar"></div>
+    <div class="player-info">
+      <b id="stName">-</b>
+      <span id="stRankBrand">-</span>
+    </div>
+    <div class="xp-wrap">
+      <span id="stLevel" class="lv-badge">Lv 1</span>
+      <div class="progress xp"><div id="xpBar"></div></div>
+      <span id="xpText">0 XP</span>
+    </div>
+    <div class="target-mini">
+      <span id="targetText">Target 0/3</span>
+      <div class="progress"><div id="targetBar"></div></div>
+    </div>
+    <button id="btnEndDay" class="btn primary">Akhiri Hari ⏭️</button>
+  </div>
 
-    <section class="panel center">
-      <h3>Lokasi</h3>
-      <div id="locationBar" class="location-bar"></div>
-      <div id="scene" class="scene"></div>
-      <div id="interactionBox"></div>
+  <div class="game-main">
+    <nav class="rail" id="railMenu"></nav>
+    <section class="stage">
+      <div id="stageBody"></div>
     </section>
-
-    <aside class="panel right">
+    <aside class="phone-wrap">
       <div class="phone">
         <div class="phone-notch"></div>
-        <div class="phone-head">
-          <span>📱 HP Leads</span><span id="phoneCount" class="badge"></span>
-        </div>
-        <div id="phoneFilters" class="phone-filters"></div>
+        <div class="phone-head"><span>📊 Sales Tools</span><span id="phoneClock" class="muted small"></span></div>
         <div id="phoneBody" class="phone-body"></div>
       </div>
-      <h3>Catatan Lapangan</h3>
-      <div id="logFeed" class="log-feed"></div>
-      <h3>Riwayat Bulan</h3>
-      <div id="historyBox" class="history"></div>
     </aside>
   </div>
-</main>
+
+  <nav class="bottom-nav" id="bottomNav"></nav>
+</div>
 
 <div id="modalOverlay" class="modal-overlay hidden">
   <div class="modal-card" id="modalCard"></div>

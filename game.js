@@ -92,7 +92,8 @@ function newGame(name, brandId){
     money:5, rep:50, sp:0, streak:0, probationMonths:0, probationUnits:0,
     units:0, teamUnitsSoFar:0, commissionEarned:0, teamBoost:0,
     leads:[], log:[], history:[], actedToday:[], fired:false, totalUnitsCareer:0,
-    location:"showroom", selectedLeadId:null
+    location:"showroom", selectedLeadId:null, view:"beranda",
+    dailyStats:{ fu:0, td:0, spk:0, do:0, prospect:0, chat:0 }, claimedMissions:[], promoDay:0
   };
   log("Hari pertama probation di " + brand().name + ". Pipeline masih kosong — cari lead lewat walk-in, pameran, konten, atau iklan. Target: 3 unit/bulan!", "good");
   saveGame();
@@ -129,6 +130,52 @@ function gainXP(n){
     S.xp -= S.level*100; S.level++; S.skillPoints++;
     log("Naik level " + S.level + "! Dapat 1 poin skill.", "good");
   }
+}
+function bump(key){ if (!S.dailyStats) S.dailyStats = { fu:0, td:0, spk:0, do:0, prospect:0, chat:0 }; S.dailyStats[key]++; }
+const MISSIONS = [
+  { id:"fu3", name:"Follow-up 3 lead", key:"fu", goal:3, xp:20, money:0.2 },
+  { id:"td1", name:"Test drive 1 customer", key:"td", goal:1, xp:25, money:0.2 },
+  { id:"spk1", name:"Dapat 1 SPK", key:"spk", goal:1, xp:40, money:0.5 },
+  { id:"prospect2", name:"Prospecting 2 kali", key:"prospect", goal:2, xp:20, money:0.2 },
+  { id:"chat3", name:"Chat 3 lead", key:"chat", goal:3, xp:15, money:0.1 },
+  { id:"do1", name:"DO 1 unit", key:"do", goal:1, xp:50, money:0.5 }
+];
+function dailyMissions(){
+  const start = (S.month*31 + S.day) % MISSIONS.length;
+  return [0,1,2].map(i=>MISSIONS[(start+i) % MISSIONS.length]);
+}
+function claimMission(id){
+  const m = dailyMissions().find(x=>x.id===id);
+  if (!m || S.claimedMissions.includes(id)) return;
+  if ((S.dailyStats[m.key]||0) < m.goal) return;
+  S.claimedMissions.push(id);
+  S.money += m.money; gainXP(m.xp);
+  log("Misi harian selesai: " + m.name + ". Hadiah " + m.xp + " XP + " + fmtRp(m.money) + ".", "good");
+  saveGame(); render();
+}
+function hitungCicilan(harga, dpPersen, tenorBulan){
+  const dp = harga * dpPersen / 100;
+  const pokok = harga - dp;
+  const total = pokok * (1 + 0.065 * tenorBulan / 12);
+  return { dp, pokok, cicilan: total / tenorBulan };
+}
+function sebarkanPromo(){
+  if (!S || S.fired) return;
+  const dayKey = S.month*100 + S.day;
+  if (S.promoDay === dayKey){ log("Promo hari ini sudah disebarkan. Besok lagi ya."); render(); return; }
+  if (!spendEnergy(10)) return render();
+  S.promoDay = dayKey;
+  for (const l of activeLeads()){ l.interest = clamp(l.interest+4,0,100); l.lastMsg = "Lihat promo " + brand().name + " hari ini."; }
+  log("Promo " + brand().name + " disebarkan. Minat semua lead aktif naik.", "good");
+  gainXP(3); saveGame(); render();
+}
+function broadcastModel(modelName){
+  if (!S || S.fired) return;
+  if (!spendEnergy(10)) return render();
+  let n = 0;
+  for (const l of activeLeads()) if (l.model===modelName){ l.interest = clamp(l.interest+6,0,100); l.lastMsg = "Dapat info promo " + modelName + "."; n++; }
+  log("Broadcast " + modelName + " terkirim ke " + n + " lead.", n ? "good" : "");
+  gainXP(2); saveGame(); render();
 }
 function spendEnergy(cost){
   if (S.energy < cost){ log("Energi habis. Akhiri hari dulu, bro.", "bad"); return false; }
@@ -186,7 +233,7 @@ function doProspect(id){
   if (!act || S.fired) return;
   if (!spendEnergy(act.cost)) { render(); return; }
   const ok = act.run();
-  if (ok === false) S.energy += act.cost;
+  if (ok === false) S.energy += act.cost; else bump("prospect");
   saveGame(); render();
 }
 
@@ -216,7 +263,7 @@ function leadAction(leadId, action){
 
   if (action==="chat"){
     if (!spendEnergy(8)) return render();
-    mark();
+    mark(); bump("chat");
     const chance = 50 + sk.komunikasi*4 + (lead.interest-50)*0.15;
     if (Math.random()*100 < chance){
       if (lead.stage===0) lead.stage = 1;
@@ -229,6 +276,7 @@ function leadAction(leadId, action){
   else if (action==="followup"){
     if (!spendEnergy(8)) return render();
     mark();
+    bump("fu");
     lead.fuCount = (lead.fuCount||0) + 1;
     const fuGain = Math.max(1, Math.round((randInt(3,7) + Math.round(sk.followup/2)) * Math.max(0.25, 1 - lead.fuCount*0.15)));
     lead.interest = clamp(lead.interest + fuGain, 0, 100);
@@ -251,7 +299,7 @@ function leadAction(leadId, action){
     mark();
     const chance = 30 + sk.produk*4 + lead.interest*0.25;
     if (Math.random()*100 < chance){
-      lead.stage = Math.max(lead.stage, 2); lead.patience += 1; lead.location = "testdrive"; S.location = "testdrive";
+      lead.stage = Math.max(lead.stage, 2); lead.patience += 1; lead.location = "testdrive"; S.location = "testdrive"; bump("td");
       let gain = randInt(10,16);
       if (t.id==="hunter") gain = Math.round(gain/3);
       lead.interest = clamp(lead.interest + gain, 0, 100);
@@ -299,7 +347,7 @@ function leadAction(leadId, action){
     if (t.id==="tukartambah" && !lead.appraisalDone) chance -= 20;
     if (lead.creditOk === false) chance -= 15;
     if (Math.random()*100 < chance){
-      lead.stage = 4;
+      lead.stage = 4; bump("spk");
       log("SPK! " + lead.name + " tanda tangan pemesanan " + lead.model + (lead.units>1 ? " x" + lead.units : "") + ". Tinggal proses DO.", "good");
       gainXP(10);
     } else { lead.patience -= 2; log(lead.name + " masih mikir-mikir soal SPK. Jangan menyerah."); }
@@ -312,7 +360,7 @@ function leadAction(leadId, action){
     if (lead.creditOk === false) chance -= 35;
     if (t.id==="sultan") chance += 15;
     if (Math.random()*100 < chance){
-      lead.status = "done";
+      lead.status = "done"; bump("do");
       S.units += lead.units; S.totalUnitsCareer += lead.units;
       const discFactor = clamp(1 - (lead.discount / Math.max(lead.price,1)) * 2.5, 0.4, 1);
       const comm = lead.units * rank().commission * brand().commission * discFactor;
@@ -358,6 +406,8 @@ function endDay(){
   }
   if (Math.random() < 0.25) pick(EVENTS).run();
   S.actedToday = [];
+  S.dailyStats = { fu:0, td:0, spk:0, do:0, prospect:0, chat:0 };
+  S.claimedMissions = [];
   S.day++;
   S.energy = 100;
   if (S.day > 30){ endMonth(); }
@@ -480,6 +530,9 @@ function loadGame(){
     const data = JSON.parse(raw);
     S = data.S; leadSeq = data.leadSeq || 100;
     S.location = S.location || "showroom"; S.selectedLeadId = S.selectedLeadId || null;
+    S.view = S.view || "beranda";
+    S.dailyStats = S.dailyStats || { fu:0, td:0, spk:0, do:0, prospect:0, chat:0 };
+    S.claimedMissions = S.claimedMissions || []; S.promoDay = S.promoDay || 0;
     for (const l of (S.leads||[])){ l.location = l.location || SOURCE_LOCATION[l.source] || "phone"; l.fuCount = l.fuCount||0; l.lastMsg = l.lastMsg || ""; }
     return true;
   } catch(e){ return false; }
@@ -495,22 +548,28 @@ function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
 
 let phoneLeadId = null;
 let phoneFilter = "all";
+let phoneView = "tools";
+let calcModelIdx = 0, calcDp = 20, calcTenor = 36;
 
 const SHIRT_COLORS = { serius:"#38bdf8", pembanding:"#f59e0b", keluarga:"#4ade80", sultan:"#facc15",
   fleet:"#94a3b8", tukartambah:"#fb923c", kredit:"#f87171", fans:"#a78bfa", php:"#64748b", hunter:"#2dd4bf" };
 const SKIN_TONES = ["#f2c79b","#e0ac7e","#c68863","#a9714b","#8d5a3b"];
+const PROMOS = ["Promo Akhir Bulan: DP ringan mulai 15%","Bonus aksesoris & kaca film","Gratis servis berkala 3 tahun","Trade-in bonus spesial bulan ini","Cicilan ringan tenor sampai 5 tahun"];
 
-function personSVG(shirt, skin, tie){
-  return '<svg width="54" height="84" viewBox="0 0 54 84" aria-hidden="true">' +
+function personSVG(shirt, skin, tie, size){
+  const w = size || 54, h = Math.round(w*1.55);
+  return '<svg width="' + w + '" height="' + h + '" viewBox="0 0 54 84" aria-hidden="true">' +
     '<rect x="17" y="58" width="8" height="22" rx="3" fill="#1f2937"/><rect x="29" y="58" width="8" height="22" rx="3" fill="#1f2937"/>' +
     '<rect x="12" y="30" width="30" height="32" rx="8" fill="' + shirt + '"/>' +
     (tie ? '<path d="M27 32 L24 38 L27 52 L30 38 Z" fill="#dc2626"/>' : "") +
     '<circle cx="27" cy="17" r="11" fill="' + skin + '"/>' +
-    '<path d="M16 15 a11 11 0 0 1 22 0 z" fill="#111827"/></svg>';
+    '<path d="M16 15 a11 11 0 0 1 22 0 z" fill="#111827"/>' +
+    '<circle cx="23" cy="18" r="1.4" fill="#111827"/><circle cx="31" cy="18" r="1.4" fill="#111827"/>' +
+    '<path d="M23 22 q4 3 8 0" stroke="#111827" stroke-width="1.4" fill="none"/></svg>';
 }
-function salesmanSVG(){ return personSVG("#1e3a8a", "#e0ac7e", true); }
-function customerSVG(lead){
-  return personSVG(SHIRT_COLORS[lead.typeId] || "#38bdf8", SKIN_TONES[lead.id % SKIN_TONES.length], false);
+function salesmanSVG(size){ return personSVG("#f8fafc", "#e0ac7e", true, size); }
+function customerSVG(lead, size){
+  return personSVG(SHIRT_COLORS[lead.typeId] || "#38bdf8", SKIN_TONES[lead.id % SKIN_TONES.length], false, size);
 }
 
 function customerLine(lead){
@@ -529,11 +588,27 @@ function customerLine(lead){
   return "Kalau angkanya cocok, saya serius ambil unit ini.";
 }
 
-function goLocation(loc){ S.location = loc; saveGame(); render(); }
+function setView(v){ S.view = v; saveGame(); render(); }
+function goLocation(loc){ S.location = loc; S.view = "beranda"; saveGame(); render(); }
 function selectLead(id){ S.selectedLeadId = id; saveGame(); render(); }
-function phoneOpen(id){ phoneLeadId = id; S.selectedLeadId = id; render(); }
+function phoneOpen(id){ phoneLeadId = id; phoneView = "chat"; S.selectedLeadId = id; render(); }
 function phoneBack(){ phoneLeadId = null; render(); }
 function setPhoneFilter(f){ phoneFilter = f; phoneLeadId = null; render(); }
+function setPhoneView(v){ phoneView = v; phoneLeadId = null; render(); }
+function setCalc(field, value){
+  if (field==="model") calcModelIdx = parseInt(value,10)||0;
+  if (field==="dp") calcDp = parseInt(value,10)||20;
+  if (field==="tenor") calcTenor = parseInt(value,10)||36;
+  render();
+}
+function kirimSimulasi(){
+  const lead = S.leads.find(l=>l.id===(phoneLeadId||S.selectedLeadId) && l.status==="active");
+  const model = brand().models[calcModelIdx] || brand().models[0];
+  const c = hitungCicilan(model.price, calcDp, calcTenor);
+  if (!lead){ log("Simulasi " + model.name + ": DP " + fmtRp(c.dp) + ", cicilan " + fmtRp(c.cicilan) + "/bulan x" + calcTenor + ". Pilih lead di Chat Customer buat kirim simulasinya."); render(); return; }
+  log("Simulasi terkirim ke " + lead.name + ": " + model.name + " DP " + fmtRp(c.dp) + ", cicilan " + fmtRp(c.cicilan) + "/bulan x" + calcTenor + ".", "good");
+  leadAction(lead.id, "simulasi");
+}
 
 function leadButtons(lead, direct){
   const t = buyerType(lead);
@@ -558,123 +633,267 @@ function leadButtons(lead, direct){
   return h;
 }
 
-function renderScene(){
-  const loc = LOCATIONS.find(l=>l.id===S.location) || LOCATIONS[0];
-  el("locationBar").innerHTML = LOCATIONS.map(l =>
-    '<button class="btn small' + (l.id===S.location ? " active-loc" : "") + '" onclick="goLocation(\'' + l.id + '\')">' + l.icon + " " + l.name + "</button>"
+function renderRail(){
+  const missions = dailyMissions();
+  const claimable = missions.filter(m=> (S.dailyStats[m.key]||0) >= m.goal && !S.claimedMissions.includes(m.id)).length;
+  const items = [
+    ["misi","🎁","Misi Harian", claimable],
+    ["target","🎯","Target Sales", 0],
+    ["peringkat","🏆","Peringkat", S.skillPoints],
+    ["promo","⭐","Event Promo", 0]
+  ];
+  el("railMenu").innerHTML = items.map(i =>
+    '<button class="rail-btn' + (S.view===i[0] ? " active" : "") + '" onclick="setView(\'' + i[0] + '\')">' +
+    (i[3]>0 ? '<span class="rail-badge">' + i[3] + "</span>" : "") +
+    '<span class="ric">' + i[1] + "</span>" + i[2] + "</button>"
   ).join("");
+}
+
+function renderBottomNav(){
+  const items = [["beranda","🏠","Beranda"],["katalog","🚗","Katalog Mobil"],["data","👥","Data Customer"],["jadwal","📅","Jadwal Follow Up"],["laporan","📊","Laporan Penjualan"]];
+  el("bottomNav").innerHTML = items.map(i =>
+    '<button class="nav-btn' + (S.view===i[0] ? " active" : "") + '" onclick="setView(\'' + i[0] + '\')"><span class="nic">' + i[1] + "</span>" + i[2] + "</button>"
+  ).join("") + '<button class="nav-prospek" onclick="setView(\'prospek\')">🚗➕ Tambah Prospek</button>';
+}
+
+function stageBeranda(){
+  const loc = LOCATIONS.find(l=>l.id===S.location) || LOCATIONS[0];
   const here = activeLeads().filter(l=>l.location===S.location);
   const customers = here.slice(0,6).map(l =>
     '<button class="char customer' + (S.selectedLeadId===l.id ? " selected" : "") + '" onclick="selectLead(' + l.id + ')">' +
-    customerSVG(l) + '<br><span class="name-tag">' + esc(l.name) + " • " + STAGES[l.stage] + "</span></button>"
+    customerSVG(l, 64) + '<br><span class="name-tag">' + esc(l.name) + " • " + STAGES[l.stage] + "</span></button>"
   ).join("");
-  el("scene").className = "scene loc-" + loc.id;
-  el("scene").innerHTML =
+  const promo = PROMOS[(S.month*31+S.day) % PROMOS.length];
+  let h = '<div class="location-bar">' + LOCATIONS.map(l =>
+    '<button class="btn small' + (l.id===S.location ? " active-loc" : "") + '" onclick="goLocation(\'' + l.id + '\')">' + l.icon + " " + l.name + "</button>"
+  ).join("") + "</div>";
+  h += '<div class="scene loc-' + loc.id + '">' +
     '<div class="scene-title">' + loc.icon + " " + loc.name + (loc.id==="showroom" ? " — " + esc(brand().name) : "") + "</div>" +
     '<div class="scene-desc">' + loc.desc + "</div>" +
-    '<div class="scene-props">' + loc.props + "</div>" +
-    '<div class="scene-floor"><div class="char salesman">' + salesmanSVG() + '<br><span class="name-tag">' + esc(S.name) + " (" + rank().name + ")</span></div>" +
-    (customers || '<div class="muted small">Belum ada customer di sini. ' + loc.hint + "</div>") + "</div>";
-}
-
-function renderInteraction(){
+    '<div class="scene-stats"><span class="stat-card deals">🤝 Customer Deals <b>' + activeLeads().length + '</b></span>' +
+    '<span class="stat-card units">🚗 Unit Terjual <b>' + S.totalUnitsCareer + "</b></span></div>" +
+    '<div class="scene-floor"><div class="char salesman">' + salesmanSVG(104) + '<br><span class="name-tag">' + esc(S.name) + " (" + rank().name + ")</span></div>" +
+    (customers || '<div class="muted small" style="background:rgba(15,23,42,.7);padding:.5rem;border-radius:.6rem">Belum ada customer di sini. ' + loc.hint + "</div>") + "</div>" +
+    '<div class="promo-banner"><span>🎉 <b>' + promo + '</b><br><span class="small">' + esc(brand().name) + ' — sebarkan ke semua lead hari ini</span></span>' +
+    '<button class="btn primary" onclick="sebarkanPromo()">Sebarkan Promo</button></div></div>';
   const lead = S.leads.find(l=>l.id===S.selectedLeadId && l.status==="active");
   if (!lead){
-    el("interactionBox").innerHTML = '<div class="empty">Klik customer di lokasi ini buat ketemu langsung, atau buka HP di kanan buat follow-up lead.</div>';
-    return;
+    h += '<div class="empty" style="margin-top:.6rem">Klik customer di lokasi ini buat ketemu langsung, atau buka HP Sales Tools buat follow-up lead.</div>';
+  } else {
+    const t = buyerType(lead);
+    const isHere = lead.location === S.location;
+    h += '<div class="interaction"><b>' + esc(lead.name) + '</b> <span class="badge' + (lead.interest>=70 ? " hot" : "") + '">' + t.name + "</span> " +
+      '<span class="badge">' + STAGES[lead.stage] + "</span>" +
+      '<div class="muted small">' + esc(lead.model) + " • " + fmtRp(lead.price) + (lead.units>1 ? " x" + lead.units + " unit" : "") +
+      " • Minat " + lead.interest + "% • Kesabaran " + lead.patience + " hari • " +
+      (lead.creditChecked ? (lead.creditOk ? "Kredit OK" : "Kredit bermasalah") : "Kredit belum dicek") +
+      (lead.discount>0 ? " • Diskon diminta " + fmtRp(lead.discount) : "") + "</div>" +
+      '<div class="mini-progress"><div style="width:' + lead.interest + '%"></div></div>' +
+      '<div class="speech">“' + esc(customerLine(lead)) + '”</div>' +
+      (isHere ? '<div class="lead-actions">' + leadButtons(lead, true) + "</div>"
+              : '<div class="muted small">Customer ini lagi tidak di lokasi kamu. Ajak ketemu lewat HP, atau pindah lokasi.</div><div class="lead-actions">' + leadButtons(lead, false) + "</div>") +
+      "</div>";
   }
-  const t = buyerType(lead);
-  const here = lead.location === S.location;
-  el("interactionBox").innerHTML =
-    '<div class="interaction"><b>' + esc(lead.name) + '</b> <span class="badge' + (lead.interest>=70 ? " hot" : "") + '">' + t.name + "</span> " +
-    '<span class="badge">' + STAGES[lead.stage] + "</span>" +
-    '<div class="muted small">' + esc(lead.model) + " • " + fmtRp(lead.price) + (lead.units>1 ? " x" + lead.units + " unit" : "") +
-    " • Minat " + lead.interest + "% • Kesabaran " + lead.patience + " hari • " +
-    (lead.creditChecked ? (lead.creditOk ? "Kredit OK" : "Kredit bermasalah") : "Kredit belum dicek") +
-    (lead.discount>0 ? " • Diskon diminta " + fmtRp(lead.discount) : "") + "</div>" +
-    '<div class="mini-progress"><div style="width:' + lead.interest + '%"></div></div>' +
-    '<div class="speech">“' + esc(customerLine(lead)) + '”</div>' +
-    (here ? '<div class="lead-actions">' + leadButtons(lead, true) + "</div>"
-          : '<div class="muted small">Customer ini lagi tidak di lokasi kamu. Ajak ketemu lewat HP, atau pindah lokasi.</div><div class="lead-actions">' + leadButtons(lead, false) + "</div>") +
-    "</div>";
+  h += '<div class="log-feed">' + S.log.slice(0,8).map(l =>
+    '<div class="log-item ' + l.kind + '"><span class="muted">B' + l.month + " H" + l.day + "</span> " + esc(l.msg) + "</div>"
+  ).join("") + "</div>";
+  return h;
+}
+
+function stageKatalog(){
+  return "<h3>🚗 Katalog " + esc(brand().name) + "</h3>" + '<div class="card-grid">' + brand().models.map(m => {
+    const n = activeLeads().filter(l=>l.model===m.name).length;
+    const c = hitungCicilan(m.price, 20, 36);
+    return '<div class="model-card"><div class="car-emoji">🚙</div><b>' + esc(m.name) + "</b>" +
+      '<div class="muted small">' + fmtRp(m.price) + " • DP 20% cicilan " + fmtRp(c.cicilan) + "/bln x36</div>" +
+      '<div class="small">' + n + " lead berminat</div>" +
+      '<button class="btn small" onclick="broadcastModel(\'' + m.name.replace(/'/g,"") + '\')">📣 Broadcast Model Ini (10 energi)</button></div>';
+  }).join("") + "</div>";
+}
+
+function stageData(){
+  const all = S.leads.slice().sort((a,b)=> (a.status===b.status ? b.interest-a.interest : a.status==="active" ? -1 : 1));
+  return "<h3>👥 Data Customer (" + activeLeads().length + " aktif, " + S.leads.filter(l=>l.status==="lost").length + " database lama)</h3>" +
+    (all.length ? all.map(l =>
+      '<div class="row-item"><span class="avatar" style="background:' + (SHIRT_COLORS[l.typeId]||"#38bdf8") + '">' + esc(l.name.charAt(0)) + "</span>" +
+      '<span class="meta"><b>' + esc(l.name) + "</b> • " + esc(l.model) + '<br><span class="muted small">' + buyerType(l).name + " • " + (l.status==="active" ? STAGES[l.stage] + " • minat " + l.interest + "%" : l.status==="done" ? "Sudah DO ✅" : "Database lama") + " • " + esc(l.source) + "</span></span>" +
+      (l.status==="active" ? '<button class="btn small" onclick="phoneOpen(' + l.id + ')">💬 Buka Chat</button>' : "") + "</div>"
+    ).join("") : '<div class="empty">Belum ada data customer. Tambah prospek dulu lewat tombol merah di bawah.</div>');
+}
+
+function stageJadwal(){
+  const list = activeLeads().slice().sort((a,b)=>a.patience-b.patience);
+  return "<h3>📅 Jadwal Follow Up</h3>" + (list.length ? list.map(l =>
+    '<div class="row-item"><span class="meta"><b>' + esc(l.name) + "</b> • " + STAGES[l.stage] +
+    '<br><span class="muted small">Kesabaran sisa ' + l.patience + " hari • minat " + l.interest + "% • " + esc(l.model) + "</span></span>" +
+    (l.patience<=2 ? '<span class="badge hot">Urgent</span>' : "") +
+    '<button class="btn small" onclick="leadAction(' + l.id + ',\'followup\')">🔁 FU Sekarang</button>' +
+    '<button class="btn small" onclick="phoneOpen(' + l.id + ')">💬 Chat</button></div>'
+  ).join("") : '<div class="empty">Tidak ada follow-up terjadwal. Cari lead dulu.</div>');
+}
+
+function stageLaporan(){
+  const tgt = monthTarget();
+  return "<h3>📊 Laporan Penjualan</h3>" +
+    '<div class="row-item"><span class="meta"><b>Bulan ' + S.month + "</b> • " + totalUnits() + "/" + tgt + " unit" +
+    '<br><span class="muted small">Komisi bulan ini ' + fmtRp(S.commissionEarned) + " • Total karier " + S.totalUnitsCareer + " unit • Tabungan " + fmtRp(S.money) + "</span></span></div>" +
+    '<div class="progress"><div style="width:' + clamp(totalUnits()/tgt*100,0,100) + '%"></div></div>' +
+    "<h3>Riwayat Bulan</h3>" + (S.history.length ? '<div class="history">' + S.history.slice(0,10).map(h =>
+      "<div>Bulan " + h.month + " • " + h.brand + " (" + h.rank + "): " + h.units + "/" + h.target + " unit " + (h.hit ? "✅" : "❌") + " • masuk " + fmtRp(h.income - h.expenses) + "</div>"
+    ).join("") + "</div>" : '<div class="empty">Belum ada bulan selesai.</div>') +
+    '<div class="log-feed">' + S.log.slice(0,12).map(l =>
+      '<div class="log-item ' + l.kind + '"><span class="muted">B' + l.month + " H" + l.day + "</span> " + esc(l.msg) + "</div>"
+    ).join("") + "</div>";
+}
+
+function stageProspek(){
+  return "<h3>🚗➕ Tambah Prospek</h3><p class='muted small'>Lead cuma bisa didapat dari sini: walk-in, pameran, konten, iklan, fleet, atau database lama.</p>" +
+    PROSPECT_ACTIONS.map(a =>
+      '<button class="btn action-btn" onclick="doProspect(\'' + a.id + '\')">' + a.name +
+      " <span class='badge'>" + a.cost + " energi</span><small>" + a.desc + "</small></button>"
+    ).join("");
+}
+
+function stageMisi(){
+  return "<h3>🎁 Misi Harian</h3>" + dailyMissions().map(m => {
+    const prog = Math.min(S.dailyStats[m.key]||0, m.goal);
+    const done = prog >= m.goal, claimed = S.claimedMissions.includes(m.id);
+    return '<div class="mission"><b>' + m.name + "</b> <span class='muted small'>(" + prog + "/" + m.goal + ")</span>" +
+      '<div class="mini-progress"><div style="width:' + (prog/m.goal*100) + '%"></div></div>' +
+      '<span class="small">Hadiah: ' + m.xp + " XP + " + fmtRp(m.money) + "</span> " +
+      (claimed ? '<span class="badge">Sudah diklaim ✅</span>' : '<button class="btn small primary" ' + (done ? "" : "disabled") + ' onclick="claimMission(\'' + m.id + '\')">Klaim</button>') + "</div>";
+  }).join("");
+}
+
+function stageTarget(){
+  const tgt = monthTarget(), units = totalUnits(), sisaHari = 31 - S.day;
+  const pace = units >= tgt ? "Target sudah tercapai! 🎉" : "Butuh " + (tgt-units) + " unit lagi dalam " + sisaHari + " hari.";
+  const next = PROMO_REQ[S.rankIdx+1];
+  return "<h3>🎯 Target Sales</h3>" +
+    '<div class="row-item"><span class="meta"><b>' + units + "/" + tgt + " unit</b> bulan ini<br><span class='muted small'>" + pace + "</span></span></div>" +
+    '<div class="progress"><div style="width:' + clamp(units/tgt*100,0,100) + '%"></div></div>' +
+    '<div class="row-item"><span class="meta">Status SP: <b>' + (S.sp>0 ? "SP" + S.sp : "Bersih") + "</b><br><span class='muted small'>" +
+    (S.rankIdx===0 ? "Probation bulan ke-" + (S.probationMonths+1) + " dari 3. Dua SP = gagal probation." : "Tiga SP = dipecat. Streak target: " + S.streak + " bulan.") + "</span></span></div>" +
+    (next ? '<div class="row-item"><span class="meta">Syarat naik ke <b>' + RANKS[S.rankIdx+1].name + "</b><br><span class='muted small'>Streak " + next.streak + " bulan (kamu " + S.streak + ") • Level " + next.level + " (kamu " + S.level + ") • Reputasi " + next.rep + " (kamu " + S.rep + ")</span></span></div>" : '<div class="row-item"><span class="meta">Kamu sudah di jabatan tertinggi. 👑</span></div>');
+}
+
+function stagePeringkat(){
+  const skillNames = { komunikasi:"Komunikasi", produk:"Product Knowledge", nego:"Negosiasi", followup:"Follow-up", digital:"Digital Marketing", jaringan:"Jaringan/Fleet" };
+  return "<h3>🏆 Peringkat Karier</h3>" + '<ol class="ladder">' + RANKS.map((r,i) =>
+    '<li class="' + (i===S.rankIdx ? "current" : i<S.rankIdx ? "done" : "") + '">' + r.name +
+    " <span class='muted'>(target " + Math.max(1, Math.round((r.target+r.teamTarget)*brand().targetMod)) + ", gaji " + fmtRp(r.salary) + ")</span></li>"
+  ).join("") + "</ol><h3>Skill</h3>" + Object.keys(skillNames).map(k =>
+    '<div class="skill-row"><span>' + skillNames[k] + '</span><span>' + S.skills[k] + "/10" +
+    (S.skillPoints>0 && S.skills[k]<10 ? ' <button class="btn small" onclick="spendSkillPoint(\'' + k + '\')">+1</button>' : "") + "</span></div>"
+  ).join("") + (S.skillPoints>0 ? '<p class="muted small">Ada ' + S.skillPoints + ' poin skill! Klik +1 buat naikkan skill.</p>' : "");
+}
+
+function stagePromo(){
+  const promo = PROMOS[(S.month*31+S.day) % PROMOS.length];
+  return "<h3>⭐ Event Promo</h3>" +
+    '<div class="promo-banner"><span>🎉 <b>' + promo + '</b><br><span class="small">' + esc(brand().name) + " • Bulan " + S.month + '</span></span>' +
+    '<button class="btn primary" onclick="sebarkanPromo()">Sebarkan Promo</button></div>' +
+    '<p class="muted small">Sebarkan promo (10 energi, sekali sehari) menaikkan minat semua lead aktif. Broadcast per model ada di Katalog Mobil, broadcast umum ada di HP Sales Tools.</p>' +
+    '<button class="btn" onclick="doBroadcast()">📣 Broadcast Promo ke Semua Lead (15 energi)</button>';
+}
+
+function renderStage(){
+  const v = S.view || "beranda";
+  el("stageBody").innerHTML =
+    v==="katalog" ? stageKatalog() :
+    v==="data" ? stageData() :
+    v==="jadwal" ? stageJadwal() :
+    v==="laporan" ? stageLaporan() :
+    v==="prospek" ? stageProspek() :
+    v==="misi" ? stageMisi() :
+    v==="target" ? stageTarget() :
+    v==="peringkat" ? stagePeringkat() :
+    v==="promo" ? stagePromo() : stageBeranda();
 }
 
 function renderPhone(){
+  el("phoneClock").textContent = "B" + S.month + " H" + S.day;
   const leads = activeLeads();
-  el("phoneCount").textContent = leads.length + " aktif • " + S.leads.filter(l=>l.status==="lost").length + " database lama";
+  const newCount = leads.filter(l=>l.stage===0).length;
+  if (phoneView === "tools"){
+    el("phoneBody").innerHTML =
+      '<button class="tool-btn iklan" onclick="setPhoneView(\'iklan\')"><span class="tic">📣</span><span><b>Iklan</b><span>Buat & Kelola Iklan Promo</span></span></button>' +
+      '<button class="tool-btn chat" onclick="setPhoneView(\'chat\')">' + (newCount>0 ? '<span class="tool-badge">' + newCount + "</span>" : "") + '<span class="tic">💬</span><span><b>Chat Customer</b><span>Balas & Follow Up Prospek</span></span></button>' +
+      '<button class="tool-btn kalk" onclick="setPhoneView(\'kalkulator\')"><span class="tic">🧮</span><span><b>Kalkulator</b><span>Simulasi Kredit, DP, & Cicilan</span></span></button>' +
+      '<div class="bubble sys">' + leads.length + " lead aktif • " + leads.filter(l=>l.stage===4).length + " SPK • " + S.leads.filter(l=>l.status==='lost').length + " database lama</div>" +
+      '<button class="btn" onclick="doBroadcast()">📣 Broadcast Promo (15 energi)</button>';
+    return;
+  }
+  if (phoneView === "iklan"){
+    el("phoneBody").innerHTML =
+      '<div class="chat-head"><button class="btn small" onclick="setPhoneView(\'tools\')">←</button><b>Iklan & Konten</b></div>' +
+      PROSPECT_ACTIONS.filter(a=>["sosmed","iklan"].includes(a.id)).map(a =>
+        '<button class="btn action-btn" onclick="doProspect(\'' + a.id + '\')">' + a.name + " <span class='badge'>" + a.cost + " energi</span><small>" + a.desc + "</small></button>"
+      ).join("") +
+      '<button class="btn action-btn" onclick="doBroadcast()">📣 Broadcast Promo<small>Kirim promo ke semua lead + hidupkan database lama (15 energi)</small></button>';
+    return;
+  }
+  if (phoneView === "kalkulator"){
+    const model = brand().models[calcModelIdx] || brand().models[0];
+    const c = hitungCicilan(model.price, calcDp, calcTenor);
+    el("phoneBody").innerHTML =
+      '<div class="chat-head"><button class="btn small" onclick="setPhoneView(\'tools\')">←</button><b>Kalkulator Kredit</b></div>' +
+      '<div class="calc"><label>Model</label><select onchange="setCalc(\'model\',this.value)">' +
+      brand().models.map((m,i)=>'<option value="' + i + '"' + (i===calcModelIdx ? " selected" : "") + ">" + esc(m.name) + " — " + fmtRp(m.price) + "</option>").join("") + "</select>" +
+      '<label>DP (%)</label><select onchange="setCalc(\'dp\',this.value)">' + [10,15,20,25,30,40,50].map(d=>'<option value="' + d + '"' + (d===calcDp ? " selected" : "") + ">" + d + "%</option>").join("") + "</select>" +
+      '<label>Tenor (bulan)</label><select onchange="setCalc(\'tenor\',this.value)">' + [12,24,36,48,60].map(t=>'<option value="' + t + '"' + (t===calcTenor ? " selected" : "") + ">" + t + " bulan</option>").join("") + "</select>" +
+      '<div class="calc-result">DP: <b>' + fmtRp(c.dp) + "</b><br>Pokok kredit: <b>" + fmtRp(c.pokok) + "</b><br>Cicilan: <b>" + fmtRp(c.cicilan) + "/bulan</b> x" + calcTenor + "</div>" +
+      '<button class="btn primary big" onclick="kirimSimulasi()">Kirim Simulasi ke Lead</button></div>';
+    return;
+  }
+  // chat view
   const filters = [["all","Semua"],["baru","Baru"],["proses","Proses"],["spk","SPK"]];
-  el("phoneFilters").innerHTML = filters.map(f =>
-    '<button class="btn' + (phoneFilter===f[0] ? " active-loc" : "") + '" onclick="setPhoneFilter(\'' + f[0] + '\')">' + f[1] + "</button>"
-  ).join("") + '<button class="btn" onclick="doBroadcast()">📣 Broadcast Promo</button>';
-
+  let h = '<div class="chat-head"><button class="btn small" onclick="setPhoneView(\'tools\')">←</button><b>Chat Customer</b><span class="badge">' + leads.length + " aktif</span></div>";
   const open = leads.find(l=>l.id===phoneLeadId);
   if (open){
     const t = buyerType(open);
-    el("phoneBody").innerHTML =
-      '<div class="chat-wrap"><div class="chat-head"><button class="btn small" onclick="phoneBack()">←</button><b>' + esc(open.name) + '</b><span class="badge">' + t.name + "</span></div>" +
+    h += '<div class="chat-wrap"><div class="chat-head"><button class="btn small" onclick="phoneBack()">←</button><b>' + esc(open.name) + '</b><span class="badge">' + t.name + "</span></div>" +
       '<div class="bubble them">“' + esc(customerLine(open)) + '”</div>' +
       '<div class="bubble sys">' + esc(open.model) + " • " + STAGES[open.stage] + " • Minat " + open.interest + "% • " + esc(open.lastMsg || "") + "</div>" +
       '<div class="lead-actions">' + leadButtons(open, false) + "</div></div>";
+    el("phoneBody").innerHTML = h;
     return;
   }
+  h += '<div class="phone-filters">' + filters.map(f =>
+    '<button class="btn' + (phoneFilter===f[0] ? " active-loc" : "") + '" onclick="setPhoneFilter(\'' + f[0] + '\')">' + f[1] + "</button>"
+  ).join("") + "</div>";
   let list = leads;
   if (phoneFilter==="baru") list = leads.filter(l=>l.stage===0);
   else if (phoneFilter==="proses") list = leads.filter(l=>l.stage>=1 && l.stage<=3);
   else if (phoneFilter==="spk") list = leads.filter(l=>l.stage===4);
   list = list.slice().sort((a,b)=>b.interest-a.interest);
-  el("phoneBody").innerHTML = list.length ? list.map(l =>
+  h += list.length ? list.map(l =>
     '<button class="phone-lead" onclick="phoneOpen(' + l.id + ')">' +
     '<span class="avatar" style="background:' + (SHIRT_COLORS[l.typeId] || "#38bdf8") + '">' + esc(l.name.charAt(0)) + "</span>" +
     '<span class="meta"><b>' + esc(l.name) + " • " + STAGES[l.stage] + "</b><span>" + esc(l.model) + " • minat " + l.interest + "%</span><span>" + esc(l.lastMsg || l.source) + "</span></span></button>"
-  ).join("") : '<div class="empty">Belum ada lead di filter ini.<br>Cari lead lewat walk-in showroom, pameran mall, konten, atau iklan sosmed.</div>';
+  ).join("") : '<div class="empty">Belum ada lead di filter ini.<br>Tambah prospek lewat tombol merah di bawah.</div>';
+  el("phoneBody").innerHTML = h;
 }
 
 function render(){
   if (typeof document === "undefined" || !S) return;
+  el("hudEnergy").textContent = S.energy + "/100";
+  el("hudMoney").textContent = fmtRp(S.money);
+  el("hudRep").textContent = S.rep;
+  el("hudTime").textContent = "B" + S.month + " H" + S.day + "/30";
+  el("playerAvatar").innerHTML = salesmanSVG(44);
   el("stName").textContent = S.name;
-  el("stRank").textContent = rank().name;
-  el("stBrand").textContent = brand().name;
-  el("stTime").textContent = "Bulan " + S.month + " • Hari " + S.day + "/30";
+  el("stRankBrand").textContent = rank().name + " • " + brand().name + (S.sp>0 ? " • SP" + S.sp : "");
   el("stLevel").textContent = "Lv " + S.level;
-  el("stMoney").textContent = fmtRp(S.money);
-  el("stRep").textContent = S.rep + "/100";
-  el("stSP").textContent = S.sp > 0 ? "SP" + S.sp : "Bersih";
-  const tgt = monthTarget();
-  el("targetText").textContent = "Target: " + totalUnits() + "/" + tgt + " unit" +
-    (rank().team>0 ? " (kamu " + S.units + " + tim " + S.teamUnitsSoFar + ")" : "");
-  el("targetBar").style.width = clamp(totalUnits()/tgt*100,0,100) + "%";
-  el("energyText").textContent = "Energi " + S.energy + "/100";
-  el("energyBar").style.width = S.energy + "%";
-  el("xpText").textContent = "XP " + S.xp + "/" + (S.level*100);
+  el("xpText").textContent = S.xp + "/" + (S.level*100) + " XP";
   el("xpBar").style.width = clamp(S.xp/(S.level*100)*100,0,100) + "%";
-
-  el("prospectActions").innerHTML = PROSPECT_ACTIONS.map(a =>
-    '<button class="btn action-btn" onclick="doProspect(\'' + a.id + '\')">' + a.name +
-    " <span class='badge'>" + a.cost + " energi</span><small>" + a.desc + "</small></button>"
-  ).join("");
-
-  const skillNames = { komunikasi:"Komunikasi", produk:"Product Knowledge", nego:"Negosiasi", followup:"Follow-up", digital:"Digital Marketing", jaringan:"Jaringan/Fleet" };
-  el("skillsBox").innerHTML = Object.keys(skillNames).map(k =>
-    '<div class="skill-row"><span>' + skillNames[k] + '</span><span>' + S.skills[k] + "/10" +
-    (S.skillPoints>0 && S.skills[k]<10 ? ' <button class="btn small" onclick="spendSkillPoint(\'' + k + '\')">+1</button>' : "") +
-    "</span></div>"
-  ).join("") + (S.skillPoints>0 ? '<p class="muted small">Ada ' + S.skillPoints + ' poin skill! Klik +1 buat naikkan skill.</p>' : "");
-
-  el("careerLadder").innerHTML = RANKS.map((r,i) =>
-    '<li class="' + (i===S.rankIdx ? "current" : i<S.rankIdx ? "done" : "") + '">' + r.name +
-    " <span class='muted'>(target " + Math.max(1, Math.round((r.target+r.teamTarget)*brand().targetMod)) + ")</span></li>"
-  ).join("");
-
-  renderScene();
-  renderInteraction();
+  const tgt = monthTarget();
+  el("targetText").textContent = "Target " + totalUnits() + "/" + tgt + " unit";
+  el("targetBar").style.width = clamp(totalUnits()/tgt*100,0,100) + "%";
+  renderRail();
+  renderStage();
   renderPhone();
-
-  el("logFeed").innerHTML = S.log.slice(0,30).map(l =>
-    '<div class="log-item ' + l.kind + '"><span class="muted">B' + l.month + " H" + l.day + "</span> " + esc(l.msg) + "</div>"
-  ).join("");
-  el("historyBox").innerHTML = S.history.length ? S.history.slice(0,8).map(h =>
-    "<div>Bulan " + h.month + " • " + h.brand + ": " + h.units + "/" + h.target + " unit " + (h.hit ? "✅" : "❌") + " • " + fmtRp(h.income) + "</div>"
-  ).join("") : '<div>Belum ada bulan selesai.</div>';
+  renderBottomNav();
 }
 
 /* ---------- Modal ---------- */
@@ -744,6 +963,6 @@ function init(){
 if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded", init);
 
 if (typeof module !== "undefined" && module.exports){
-  module.exports = { BRANDS, RANKS, BUYER_TYPES, LOCATIONS, newGame, addLeads, doProspect, doBroadcast, leadAction, endDay, endMonth,
-    applyToBrand, spendSkillPoint, monthTarget, totalUnits, activeLeads, getState: () => S };
+  module.exports = { BRANDS, RANKS, BUYER_TYPES, LOCATIONS, MISSIONS, dailyMissions, claimMission, hitungCicilan, sebarkanPromo, broadcastModel, newGame, addLeads, doProspect, doBroadcast, leadAction, endDay, endMonth,
+    applyToBrand, spendSkillPoint, monthTarget, totalUnits, activeLeads, setView, setPhoneView, phoneOpen, getState: () => S };
 }
