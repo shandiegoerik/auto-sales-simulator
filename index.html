@@ -2,15 +2,20 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SPK Hunter — Sales Otomotif Simulator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<meta name="description" content="Sales Simulator: Road to the Top — game simulasi karier sales otomotif landscape, offline, dengan map kota, HP sales tools, CRM, pameran berlevel, dan karier dari probation sampai dealer owner.">
+<title>Sales Simulator: Road to the Top</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <section id="startScreen" class="start-screen">
   <div class="start-card">
-    <h2>🏁 SPK Hunter</h2>
-    <p class="muted">Mulai dari <b>Probation</b> dengan target <b>3 unit/bulan</b> dan <b>pipeline kosong</b>. Setiap pagi berangkat dari rumah, jalan di map kota ke dealer, mall, sirkuit, kantor leasing, dan lokasi lain buat cari lead dan closing. Gagal target terus? Siap-siap kena SP dan dipecat, lalu cari brand baru — database lead-mu tetap kebawa.</p>
+    <div class="start-logo">Sales <span>Simulator</span></div>
+    <p class="muted">Mulai dari <b>Probation</b> dengan target <b>3 unit/bulan</b> dan <b>pipeline kosong</b>. Ikuti tutorial walk-in, gali kebutuhan customer, buat penawaran sesuai budget, booking, finance, lalu delivery. Naik level buat membuka pameran Pom Bensin, Carwash, Department Store, Mall, sampai event besar.</p>
     <label>Nama kamu
       <input id="playerName" type="text" value="Erik" maxlength="24">
     </label>
@@ -20,20 +25,21 @@
     <p id="brandDesc" class="muted small"></p>
     <button id="btnStart" class="btn primary big">Mulai Probation</button>
     <button id="btnContinue" class="btn ghost big hidden">Lanjutkan Karier Tersimpan</button>
+    <p class="muted small">Tips: putar HP ke landscape 16:9. Game bisa dimainkan offline setelah pertama kali dimuat.</p>
   </div>
 </section>
 
 <div id="gameScreen" class="hidden game-shell">
   <div class="hud">
-    <div class="hud-logo">SPK <span>Hunter</span></div>
+    <div class="hud-logo">Sales <span>Simulator</span></div>
     <div class="hud-chips">
       <span class="chip energy">⚡ <b id="hudEnergy">100/100</b></span>
       <span class="chip money">💰 <b id="hudMoney">Rp 0</b></span>
       <span class="chip rep">💎 <b id="hudRep">50</b></span>
       <span class="chip time">📅 <b id="hudTime">B1 H1</b></span>
-      <button id="btnSave" class="icon-btn" title="Simpan">💾</button>
-      <button id="btnResign" class="icon-btn" title="Pindah Brand">🔀</button>
-      <button id="btnReset" class="icon-btn" title="Reset Karier">⚙️</button>
+      <button id="btnSave" class="icon-btn" title="Simpan" aria-label="Simpan">💾</button>
+      <button id="btnResign" class="icon-btn" title="Pindah Brand" aria-label="Pindah Brand">🔀</button>
+      <button id="btnReset" class="icon-btn" title="Reset Karier" aria-label="Reset Karier">⚙️</button>
     </div>
   </div>
 
